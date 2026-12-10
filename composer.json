@@ -1,6 +1,6 @@
 {
     "require": {
-        "league/glide": "^2.3"
+        "league/glide": "^3.2"
     },
     "require-dev": {
         "roave/security-advisories": "dev-latest"

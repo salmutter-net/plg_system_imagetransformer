@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+- Change: Glide 3.2 with Intervention Image 3 (was Glide 2.3 / Intervention Image 2, abandoned) — no PHP 8.4/8.5
+  deprecation notices any more (implicitly nullable parameters); deprecation output could end up inside rendered images
+- Change: Guzzle PSR-7 removed (the unused response factory was its only use)
+- Requirements unchanged: PHP 8.1+, ext-gd (or imagick), ext-fileinfo; new: ext-mbstring (standard on Joomla hosts)
+- Note: transformed images are cached under new file names once; old files in the cache folder can be deleted
+
 ## 0.5.2
 - Fix: category descriptions, tag pages and contact pages were not transformed — their content.prepare contexts (`com_content.category.description`, `com_tags.tag`, `com_contact.*`) were missing
 - New: `content-contexts` option — configurable context allowlist, one per line with `*` wildcard support

@@ -10,8 +10,6 @@
 
 namespace Joomla\Plugin\System\Imagetransformer\Extension;
 
-use GuzzleHttp\Psr7\Response;
-use GuzzleHttp\Psr7\Stream;
 use Joomla\CMS\Factory;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Http\HttpFactory;
@@ -20,7 +18,6 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Router\Exception\RouteNotFoundException;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Registry\Registry;
-use League\Glide\Responses\PsrResponseFactory;
 use League\Glide\ServerFactory;
 use League\Glide\Urls\UrlBuilderFactory;
 use Joomla\CMS\Plugin\PluginHelper;
@@ -181,10 +178,7 @@ final class Imagetransformer extends CMSPlugin implements SubscriberInterface
             'source' => JPATH_ROOT . DIRECTORY_SEPARATOR . $imageFolder,
             'cache' => $imageCacheFolder,
             'base_url' => Uri::base(false) . $imageFolder . '/',
-            'response' => new PsrResponseFactory(new Response(), function ($stream) {
-                return new Stream($stream);
-            }),
-        ]);
+        ]);   // no response factory: outputImage() streams the image itself
 
         // If the transformed version is already cached, we can serve it without needing the source file.
         if ($imageTransformationServer->cacheFileExists($realPath, $params)) {
@@ -210,9 +204,6 @@ final class Imagetransformer extends CMSPlugin implements SubscriberInterface
                     'source' => $tmpSourceRoot,
                     'cache' => $imageCacheFolder,
                     'base_url' => Uri::base(false) . $imageFolder . '/',
-                    'response' => new PsrResponseFactory(new Response(), function ($stream) {
-                        return new Stream($stream);
-                    }),
                 ]);
 
                 $tmpServer->outputImage($realPath, $params);
