@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1
+- Fix: `generateUrl()` returned the image path unencoded — file names with spaces or commas broke `srcset` (the
+  browser dropped it and loaded the large fallback `src`); the path is now percent-encoded per segment
+- Fix: file names with `+` 404ed (`urldecode` turned `+` into a space); path decoding is now `rawurldecode` on both
+  sides. Signatures of all other file names are unchanged, so cached pages keep working
 ## 0.6.0
 - Change: Glide 3.2 with Intervention Image 3 (was Glide 2.3 / Intervention Image 2, abandoned) — no PHP 8.4/8.5
   deprecation notices any more (implicitly nullable parameters); deprecation output could end up inside rendered images

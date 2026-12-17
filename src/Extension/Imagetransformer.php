@@ -109,7 +109,8 @@ final class Imagetransformer extends CMSPlugin implements SubscriberInterface
         if ( $path->url !== '' ) {
             $path = $path->url;
         }
-        $path = urldecode($path);
+        // rawurldecode: a literal "+" in a file name stays "+" (urldecode made it a space; such images 404ed)
+        $path = rawurldecode($path);
 
         // Get plugin parameters
         $plugin = PluginHelper::getPlugin('system', 'imagetransformer');
@@ -133,11 +134,33 @@ final class Imagetransformer extends CMSPlugin implements SubscriberInterface
                 $query = '?' . http_build_query($params);
             }
 
-            return rtrim(Uri::root(), '/') . '/img/' . ltrim((string) $path, '/') . $query;
+            return self::encodeUrlPath(rtrim(Uri::root(), '/') . '/img/' . ltrim((string) $path, '/') . $query);
         }
 
-        // Generate a URL
-        return UrlBuilderFactory::create( Uri::base() . 'img/', $signkey )->getUrl($path, $params);
+        // Generate a URL: signed over the decoded path (as validated in onAfterRoute), then the path is encoded so
+        // spaces, commas etc. in file names don't break src/srcset (a space splits srcset candidates)
+        return self::encodeUrlPath(UrlBuilderFactory::create( Uri::base() . 'img/', $signkey )->getUrl($path, $params));
+    }
+
+    /**
+     * Percent-encode every segment of a URL's path (scheme, host and query unchanged).
+     * The path in a generated URL is always decoded (see generateUrl), so encoding it once is safe.
+     */
+    private static function encodeUrlPath(string $url): string
+    {
+        $query = '';
+        if (($q = strpos($url, '?')) !== false) {
+            $query = substr($url, $q);
+            $url   = substr($url, 0, $q);
+        }
+
+        $prefix = '';
+        if (preg_match('#^([a-z][a-z0-9+.-]*:)?//[^/]*#i', $url, $m)) {
+            $prefix = $m[0];
+            $url    = substr($url, strlen($prefix));
+        }
+
+        return $prefix . implode('/', array_map('rawurlencode', explode('/', $url))) . $query;
     }
 
     private function imageResponse($path, $params, $realPath): Stream
@@ -165,8 +188,8 @@ final class Imagetransformer extends CMSPlugin implements SubscriberInterface
                 $this->respondNotFound('Image Transformer misconfigured: signkey is empty or too short');
             }
 
-            // Validate HTTP signature
-            $path = urldecode($path);
+            // Validate HTTP signature (over the decoded path, as signed in generateUrl)
+            $path = rawurldecode($path);
             SignatureFactory::create($signkey)->validateRequest($path, $params);
 
         } catch (SignatureException $e) {
